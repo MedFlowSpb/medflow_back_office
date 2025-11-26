@@ -1,6 +1,6 @@
 from flask import request
 from flask_restful import Resource
-from flask_jwt_extended import create_access_token
+from flask_jwt_extended import create_access_token, jwt_required
 from models import db, UserRepository
 
 class UserLogin(Resource):
@@ -69,6 +69,7 @@ class UserRegister(Resource):
             return {'error': 'Could not create user'}, 500
 
 class ChangePassword(Resource):
+    @jwt_required()
     def post(self):
         """Смена пароля пользователя"""
         data = request.get_json()
