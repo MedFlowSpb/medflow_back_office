@@ -39,21 +39,29 @@ class Role(db.Model):
     name = db.Column(String(50), nullable=False)
     
     # Relationships
-    employees = relationship("Employee", back_populates="role")
+    employee_roles = relationship("EmployeeRole", back_populates="role")
 
 class Employee(db.Model):
     __tablename__ = 'employees'
     
     id = db.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    role_id = db.Column(UUID(as_uuid=True), ForeignKey('roles.id'), nullable=False)
     first_name = db.Column(String(50), nullable=False)
     last_name = db.Column(String(50), nullable=False)
     patronymic = db.Column(String(50))
     
     # Relationships
-    role = relationship("Role", back_populates="employees")
     shifts = relationship("Shift", back_populates="doctor")
-    auth_data = relationship("AuthData", back_populates="employee", uselist=False, cascade="all, delete-orphan")
+
+class EmployeeRole(db.Model):
+    __tablename__ = 'employees_roles'
+    
+    id = db.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, unique=True)
+    employee_id = db.Column(UUID(as_uuid=True), ForeignKey('auth_data.employee_id'), nullable=False)
+    role_id = db.Column(UUID(as_uuid=True), ForeignKey('roles.id'), nullable=False)
+    
+    # Relationships
+    role = relationship("Role", back_populates="employee_roles")
+    auth_data = relationship("AuthData", back_populates="employee_roles")
 
 class Shift(db.Model):
     __tablename__ = 'shifts'
@@ -61,10 +69,10 @@ class Shift(db.Model):
     id = db.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, unique=True)
     doctor_id = db.Column(UUID(as_uuid=True), ForeignKey('employees.id'), nullable=False)
     medical_office_id = db.Column(UUID(as_uuid=True), ForeignKey('medical_office.id'), nullable=False)
-    planed_start_timestamp = db.Column(DateTime(timezone=True))
-    planed_end_timestamp = db.Column(DateTime(timezone=True))
-    actual_start_timestamp = db.Column(DateTime(timezone=True), nullable=False)
-    actual_end_timestamp = db.Column(DateTime(timezone=True), nullable=False)
+    planed_start_timestamp = db.Column(DateTime(timezone=True), nullable=False)
+    planed_end_timestamp = db.Column(DateTime(timezone=True), nullable=False)
+    actual_start_timestamp = db.Column(DateTime(timezone=True))
+    actual_end_timestamp = db.Column(DateTime(timezone=True))
     status = db.Column(String(20), nullable=False, default=ShiftStatus.PLANNED.value)
     
     # Relationships
@@ -90,9 +98,10 @@ class PatientQueue(db.Model):
 class AuthData(db.Model):
     __tablename__ = 'auth_data'
     
-    id = db.Column(UUID(as_uuid=True), ForeignKey('employees.id'), primary_key=True)
+    id = db.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, unique=True)
+    employee_id = db.Column(UUID(as_uuid=True), nullable=False, unique=True)
     username = db.Column(String(30), nullable=False, unique=True)
-    password = db.Column(String(30), nullable=False)
+    password = db.Column(String(500), nullable=False)
     
     # Relationships
-    employee = relationship("Employee", back_populates="auth_data")
+    employee_roles = relationship("EmployeeRole", back_populates="auth_data")

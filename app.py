@@ -2,8 +2,9 @@ from flask import Flask, jsonify
 from flask_restful import Api
 from flask_jwt_extended import JWTManager
 from config import Config
-from models import db, AuthData, Role, Employee
-#from auth import UserLogin, UserRegister, ChangePassword, UserProfile
+from models import db, AuthData, Role, Employee, EmployeeRole
+
+# from auth import UserLogin, UserRegister, ChangePassword, UserProfile
 from werkzeug.security import generate_password_hash
 import uuid
 
@@ -57,22 +58,26 @@ def create_initial_users():
 
         # Создаем сотрудника
         admin_employee = Employee(
-            id=uuid.uuid4(),
-            role_id=admin_role.id,
-            first_name="Admin",
-            last_name="System",
-            patronymic="",
+            id=uuid.uuid4(), first_name="Name", last_name="Surname", patronymic=""
         )
         db.session.add(admin_employee)
         db.session.flush()
 
         # Создаем данные аутентификации с хэшированным паролем
         admin_auth = AuthData(
-            id=admin_employee.id,
+            id=uuid.uuid4(),
+            employee_id=admin_employee.id,
             username="admin",
-            password="admin123",
+            password=generate_password_hash("admin123"),
         )
         db.session.add(admin_auth)
+
+        admin_role = EmployeeRole(
+            id=uuid.uuid4(),
+            employee_id=admin_employee.id,
+            role_id=admin_role.id
+        )
+        db.session.add(admin_role)
 
         db.session.commit()
         print("Пользователь admin успешно создан с хэшированным паролем")
