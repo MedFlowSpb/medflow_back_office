@@ -1,7 +1,8 @@
 from flask import request
 from flask_restful import Resource
 from flask_jwt_extended import create_access_token, jwt_required
-from models import db,AuthData
+from models import db, AuthData, EmployeeRole, Role
+from werkzeug.security import check_password_hash
 
 
 class UserLogin(Resource):
@@ -17,20 +18,15 @@ class UserLogin(Resource):
         password = data["password"]
 
         # Поиск пользователя в базе данных
-        user = AuthData.find_by_username(username)
-
+        user = AuthData.query.filter_by(username=username).first()
         # Проверка пользователя и пароля
-        if user and user.check_password(password) and user.is_active:
-            # Создание JWT токена
-            access_token = create_access_token(
-                identity={
-                    "user_id": user.id,
-                    "role": user.role,
-                    "username": user.username,
-                }
+        if user and check_password_hash(user.password, password):
+        # Создание JWT токена
+            accessToken = create_access_token(
+                identity={"userId": user.id, "roles": user.getUserRoles()}
             )
 
-            return {"token": access_token, "user": user.to_dict()}
+            return accessToken
 
         return {"error": "Invalid username or password"}, 401
 
@@ -50,7 +46,7 @@ class UserRegister(Resource):
         role = data.get("role", "user")
 
         # Создание пользователя через репозиторий
-        #user, error = UserRepository.create_user(username, password, email, role)
+        # user, error = UserRepository.create_user(username, password, email, role)
 
         if error:
             return {"error": error}, 400

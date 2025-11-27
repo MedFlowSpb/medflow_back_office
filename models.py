@@ -105,3 +105,18 @@ class AuthData(db.Model):
     
     # Relationships
     employee_roles = relationship("EmployeeRole", back_populates="auth_data")
+
+    def getUserRoles(self):
+        """
+        Получает список ролей пользователя по employee_id
+        """
+        try:
+            roles = Role.query\
+                .join(EmployeeRole, Role.id == EmployeeRole.role_id)\
+                .filter(EmployeeRole.employee_id == self.employee_id)\
+                .all()
+            
+            return [role.name for role in roles]
+        except Exception as e:
+            print(f"Error getting user roles: {str(e)}")
+            return []
