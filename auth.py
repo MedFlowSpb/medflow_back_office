@@ -1,4 +1,4 @@
-from flask import request
+from flask import request, jsonify
 from flask_restful import Resource
 from flask_jwt_extended import create_access_token, jwt_required
 from models import db, AuthData, EmployeeRole, Role
@@ -21,7 +21,7 @@ class UserLogin(Resource):
         user = AuthData.query.filter_by(username=username).first()
         # Проверка пользователя и пароля
         if user and check_password_hash(user.password, password):
-        # Создание JWT токена
+            # Создание JWT токена
             accessToken = create_access_token(
                 identity={"userId": user.id, "roles": user.getUserRoles()}
             )
@@ -29,6 +29,19 @@ class UserLogin(Resource):
             return accessToken
 
         return {"error": "Invalid username or password"}, 401
+
+
+class RoleList(Resource):
+    @jwt_required()
+    def get(self):
+        try:
+            rolesList = Role.query.all()
+            if rolesList:
+                return jsonify([{"id":role.id, "name":role.name} for role in rolesList])
+            return []
+        except Exception as e:
+            return {'error': str(e)}, 500
+    
 
 
 class UserRegister(Resource):

@@ -3,7 +3,7 @@ from flask_restful import Api
 from flask_jwt_extended import JWTManager
 from config import Config
 from models import db, AuthData, Role, Employee, EmployeeRole
-from auth import UserLogin
+from auth import UserLogin, RoleList
 #, UserRegister, ChangePassword, UserProfile
 from werkzeug.security import generate_password_hash
 import uuid
@@ -20,6 +20,7 @@ def create_app():
 
     # Регистрация маршрутов
     api.add_resource(UserLogin, "/api/auth/login")
+    api.add_resource(RoleList, "/api/auth/role/list")
     """api.add_resource(UserRegister, "/api/auth/register")
     api.add_resource(ChangePassword, "/api/auth/change-password")
     api.add_resource(UserProfile, "/api/users/<int:user_id>")"""
@@ -33,10 +34,11 @@ def create_app():
     @app.errorhandler(404)
     def not_found(error):
         return jsonify({"error": "Resource not found"}), 404
+    
 
     @app.errorhandler(500)
     def internal_error(error):
-        return jsonify({"error": "Internal server error"}), 500
+        return jsonify({"error": error}), 500
 
     return app
 
