@@ -1,105 +1,105 @@
 from flask import request
 from flask_restful import Resource
 from flask_jwt_extended import create_access_token, jwt_required
-from models import db, UserRepository
+from models import db,AuthData
+
 
 class UserLogin(Resource):
     def post(self):
         """Аутентификация пользователя"""
         data = request.get_json()
-        
+
         # Валидация входных данных
-        if not data or not data.get('username') or not data.get('password'):
-            return {'error': 'Username and password are required'}, 400
-        
-        username = data['username']
-        password = data['password']
-        
+        if not data or not data.get("username") or not data.get("password"):
+            return {"error": "Username and password are required"}, 400
+
+        username = data["username"]
+        password = data["password"]
+
         # Поиск пользователя в базе данных
-        user = UserRepository.find_by_username(username)
-        
+        user = AuthData.find_by_username(username)
+
         # Проверка пользователя и пароля
         if user and user.check_password(password) and user.is_active:
             # Создание JWT токена
-            access_token = create_access_token(identity={
-                'user_id': user.id,
-                'role': user.role,
-                'username': user.username
-            })
-            
-            return {
-                'token': access_token,
-                'user': user.to_dict()
-            }
-        
-        return {'error': 'Invalid username or password'}, 401
+            access_token = create_access_token(
+                identity={
+                    "user_id": user.id,
+                    "role": user.role,
+                    "username": user.username,
+                }
+            )
+
+            return {"token": access_token, "user": user.to_dict()}
+
+        return {"error": "Invalid username or password"}, 401
+
 
 class UserRegister(Resource):
     def post(self):
         """Регистрация нового пользователя"""
         data = request.get_json()
-        
+
         # Валидация входных данных
-        if not data or not data.get('username') or not data.get('password'):
-            return {'error': 'Username and password are required'}, 400
-        
-        username = data['username']
-        password = data['password']
-        email = data.get('email')
-        role = data.get('role', 'user')
-        
+        if not data or not data.get("username") or not data.get("password"):
+            return {"error": "Username and password are required"}, 400
+
+        username = data["username"]
+        password = data["password"]
+        email = data.get("email")
+        role = data.get("role", "user")
+
         # Создание пользователя через репозиторий
-        user, error = UserRepository.create_user(username, password, email, role)
-        
+        #user, error = UserRepository.create_user(username, password, email, role)
+
         if error:
-            return {'error': error}, 400
-        
+            return {"error": error}, 400
+
         # Сохранение в базу данных
         try:
             db.session.add(user)
             db.session.commit()
-            
-            return {
-                'message': 'User created successfully',
-                'user': user.to_dict()
-            }, 201
-            
+
+            return {"message": "User created successfully", "user": user.to_dict()}, 201
+
         except Exception as e:
             db.session.rollback()
-            return {'error': 'Could not create user'}, 500
+            return {"error": "Could not create user"}, 500
+
 
 class ChangePassword(Resource):
     @jwt_required()
     def post(self):
         """Смена пароля пользователя"""
         data = request.get_json()
-        
-        if not data or not data.get('user_id') or not data.get('new_password'):
-            return {'error': 'User ID and new password are required'}, 400
-        
-        user_id = data['user_id']
-        new_password = data['new_password']
-        
+
+        if not data or not data.get("user_id") or not data.get("new_password"):
+            return {"error": "User ID and new password are required"}, 400
+
+        user_id = data["user_id"]
+        new_password = data["new_password"]
+
         # Обновление пароля через репозиторий
         user, error = UserRepository.update_user_password(user_id, new_password)
-        
+
         if error:
-            return {'error': error}, 404
-        
+            return {"error": error}, 404
+
         try:
             db.session.commit()
-            return {'message': 'Password updated successfully'}
-            
+            return {"message": "Password updated successfully"}
+
         except Exception as e:
             db.session.rollback()
-            return {'error': 'Could not update password'}, 500
+            return {"error": "Could not update password"}, 500
+
 
 class UserProfile(Resource):
     def get(self, user_id):
         """Получение профиля пользователя"""
         user = UserRepository.find_by_id(user_id)
-        
+
         if not user:
-            return {'error': 'User not found'}, 404
-        
-        return {'user': user.to_dict()}
+            return {"error": "User not found"}, 404
+
+        return {"user": user.to_dict()}

@@ -2,65 +2,86 @@ from flask import Flask, jsonify
 from flask_restful import Api
 from flask_jwt_extended import JWTManager
 from config import Config
-from models import db, UserRepository
-from auth import UserLogin, UserRegister, ChangePassword, UserProfile
+from models import db, AuthData, Role, Employee
+#from auth import UserLogin, UserRegister, ChangePassword, UserProfile
+from werkzeug.security import generate_password_hash
+import uuid
+
 
 def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
-    
+
     # Инициализация расширений
     db.init_app(app)
     jwt = JWTManager(app)
     api = Api(app)
-    
+
     # Регистрация маршрутов
-    api.add_resource(UserLogin, '/api/auth/login')
-    api.add_resource(UserRegister, '/api/auth/register')
-    api.add_resource(ChangePassword, '/api/auth/change-password')
-    api.add_resource(UserProfile, '/api/users/<int:user_id>')
-    
+    """api.add_resource(UserLogin, "/api/auth/login")
+    api.add_resource(UserRegister, "/api/auth/register")
+    api.add_resource(ChangePassword, "/api/auth/change-password")
+    api.add_resource(UserProfile, "/api/users/<int:user_id>")"""
+
     # Создание таблиц и начальных данных
     with app.app_context():
         db.create_all()
         create_initial_users()
-    
+
     # Обработчики ошибок
     @app.errorhandler(404)
     def not_found(error):
-        return jsonify({'error': 'Resource not found'}), 404
-    
+        return jsonify({"error": "Resource not found"}), 404
+
     @app.errorhandler(500)
     def internal_error(error):
-        return jsonify({'error': 'Internal server error'}), 500
-    
+        return jsonify({"error": "Internal server error"}), 500
+
     return app
 
-def create_initial_users():
-    """Создание начальных пользователей при запуске"""
-    # Проверяем, есть ли уже пользователи
-    if not UserRepository.find_by_username('admin'):
-        user, error = UserRepository.create_user(
-            username='admin',
-            password='admin123',
-            role='admin'
-        )
-        if user and not error:
-            db.session.add(user)
-            db.session.commit()
-            print("Admin user created")
-    
-    if not UserRepository.find_by_username('user'):
-        user, error = UserRepository.create_user(
-            username='user',
-            password='user123',
-            role='user'
-        )
-        if user and not error:
-            db.session.add(user)
-            db.session.commit()
-            print("Test user created")
 
-if __name__ == '__main__':
+def create_initial_users():
+    try:
+        # Проверяем, существует ли уже пользователь admin
+        existing_admin = AuthData.query.filter_by(username="admin").first()
+        if existing_admin:
+            print("Пользователь admin уже существует")
+            return
+
+        # Создаем роль для администратора
+        admin_role = Role.query.filter_by(name="admin").first()
+        if not admin_role:
+            admin_role = Role(id=uuid.uuid4(), name="admin")
+            db.session.add(admin_role)
+            db.session.flush()
+
+        # Создаем сотрудника
+        admin_employee = Employee(
+            id=uuid.uuid4(),
+            role_id=admin_role.id,
+            first_name="Admin",
+            last_name="System",
+            patronymic="",
+        )
+        db.session.add(admin_employee)
+        db.session.flush()
+
+        # Создаем данные аутентификации с хэшированным паролем
+        admin_auth = AuthData(
+            id=admin_employee.id,
+            username="admin",
+            password="admin123",
+        )
+        db.session.add(admin_auth)
+
+        db.session.commit()
+        print("Пользователь admin успешно создан с хэшированным паролем")
+
+    except Exception as e:
+        db.session.rollback()
+        print(f"Ошибка при создании пользователя admin: {str(e)}")
+
+
+if __name__ == "__main__":
     app = create_app()
     app.run(debug=True)

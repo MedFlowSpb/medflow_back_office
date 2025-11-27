@@ -1,75 +1,98 @@
 from flask_sqlalchemy import SQLAlchemy
-from werkzeug.security import generate_password_hash, check_password_hash
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import String, DateTime, Integer, ForeignKey, Text
+from sqlalchemy.orm import relationship
+import uuid
+from datetime import datetime
+import enum
 
 db = SQLAlchemy()
 
-class User(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.String(80), unique=True, nullable=False)
-    password_hash = db.Column(db.String(120), nullable=False)
-    role = db.Column(db.String(20), default='user')
-    email = db.Column(db.String(120), unique=True, nullable=True)
-    created_at = db.Column(db.DateTime, default=db.func.current_timestamp())
-    is_active = db.Column(db.Boolean, default=True)
+def generate_uuid():
+    return str(uuid.uuid4())
 
-    def set_password(self, password):
-        """Установка хешированного пароля"""
-        self.password_hash = generate_password_hash(password)
+class ShiftStatus(enum.Enum):
+    PLANNED = 'PLANNED'
+    ACTIVE = 'ACTIVE'
+    COMPLETED = 'COMPLETED'
+    CANCELLED = 'CANCELLED'
 
-    def check_password(self, password):
-        """Проверка пароля"""
-        return check_password_hash(self.password_hash, password)
+class QueueStatus(enum.Enum):
+    QUEUED_UP = 'QUEUED_UP'
+    IN_PROGRESS = 'IN_PROGRESS'
+    COMPLETED = 'COMPLETED'
+    CANCELLED = 'CANCELLED'
 
-    def to_dict(self):
-        """Сериализация пользователя в словарь"""
-        return {
-            'id': self.id,
-            'username': self.username,
-            'role': self.role,
-            'email': self.email,
-            'created_at': self.created_at.isoformat() if self.created_at else None
-        }
+class MedicalOffice(db.Model):
+    __tablename__ = 'medical_office'
+    
+    id = db.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, unique=True)
+    number = db.Column(String(10), nullable=False)
+    
+    # Relationships
+    shifts = relationship("Shift", back_populates="medical_office")
 
-    def __repr__(self):
-        return f'<User {self.username}>'
+class Role(db.Model):
+    __tablename__ = 'roles'
+    
+    id = db.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, unique=True)
+    name = db.Column(String(50), nullable=False)
+    
+    # Relationships
+    employees = relationship("Employee", back_populates="role")
 
-class UserRepository:
-    """Репозиторий для работы с пользователями в БД"""
+class Employee(db.Model):
+    __tablename__ = 'employees'
     
-    @staticmethod
-    def find_by_username(username):
-        """Найти пользователя по имени"""
-        return User.query.filter_by(username=username).first()
+    id = db.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    role_id = db.Column(UUID(as_uuid=True), ForeignKey('roles.id'), nullable=False)
+    first_name = db.Column(String(50), nullable=False)
+    last_name = db.Column(String(50), nullable=False)
+    patronymic = db.Column(String(50))
     
-    @staticmethod
-    def find_by_id(user_id):
-        """Найти пользователя по ID"""
-        return User.query.get(user_id)
+    # Relationships
+    role = relationship("Role", back_populates="employees")
+    shifts = relationship("Shift", back_populates="doctor")
+    auth_data = relationship("AuthData", back_populates="employee", uselist=False, cascade="all, delete-orphan")
+
+class Shift(db.Model):
+    __tablename__ = 'shifts'
     
-    @staticmethod
-    def create_user(username, password, email=None, role='user'):
-        """Создать нового пользователя"""
-        if UserRepository.find_by_username(username):
-            return None, 'Username already exists'
-        
-        if email and User.query.filter_by(email=email).first():
-            return None, 'Email already exists'
-        
-        user = User(username=username, email=email, role=role)
-        user.set_password(password)
-        
-        return user, None
+    id = db.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, unique=True)
+    doctor_id = db.Column(UUID(as_uuid=True), ForeignKey('employees.id'), nullable=False)
+    medical_office_id = db.Column(UUID(as_uuid=True), ForeignKey('medical_office.id'), nullable=False)
+    planed_start_timestamp = db.Column(DateTime(timezone=True))
+    planed_end_timestamp = db.Column(DateTime(timezone=True))
+    actual_start_timestamp = db.Column(DateTime(timezone=True), nullable=False)
+    actual_end_timestamp = db.Column(DateTime(timezone=True), nullable=False)
+    status = db.Column(String(20), nullable=False, default=ShiftStatus.PLANNED.value)
     
-    @staticmethod
-    def get_all_users():
-        """Получить всех пользователей"""
-        return User.query.all()
+    # Relationships
+    doctor = relationship("Employee", back_populates="shifts")
+    medical_office = relationship("MedicalOffice", back_populates="shifts")
+    patient_queues = relationship("PatientQueue", back_populates="shift")
+
+class PatientQueue(db.Model):
+    __tablename__ = 'patient_queue'
     
-    @staticmethod
-    def update_user_password(user_id, new_password):
-        """Обновить пароль пользователя"""
-        user = UserRepository.find_by_id(user_id)
-        if user:
-            user.set_password(new_password)
-            return user, None
-        return None, 'User not found'
+    id = db.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, unique=True)
+    shift_id = db.Column(UUID(as_uuid=True), ForeignKey('shifts.id'), nullable=False)
+    planed_date_time = db.Column(DateTime(timezone=True))
+    actual_start_timestamp = db.Column(DateTime(timezone=True))
+    actual_end_timestamp = db.Column(DateTime(timezone=True))
+    ticket_number = db.Column(String(3), nullable=False)
+    priority = db.Column(Integer, nullable=False)
+    status = db.Column(String(20), nullable=False, default=QueueStatus.QUEUED_UP.value)
+    
+    # Relationships
+    shift = relationship("Shift", back_populates="patient_queues")
+
+class AuthData(db.Model):
+    __tablename__ = 'auth_data'
+    
+    id = db.Column(UUID(as_uuid=True), ForeignKey('employees.id'), primary_key=True)
+    username = db.Column(String(30), nullable=False, unique=True)
+    password = db.Column(String(30), nullable=False)
+    
+    # Relationships
+    employee = relationship("Employee", back_populates="auth_data")

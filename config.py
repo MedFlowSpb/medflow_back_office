@@ -5,7 +5,7 @@ class Config:
     JWT_SECRET_KEY = os.environ.get('JWT_SECRET_KEY') or 'jwt-secret-key'
     
     # База данных
-    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or 'sqlite:///app.db'
+    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or 'postgresql://medflow_back_office:12345@localhost:5555/medflow_back_office'
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     
     # JWT настройки
