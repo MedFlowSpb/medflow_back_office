@@ -39,7 +39,7 @@ class Role(db.Model):
     name = db.Column(String(50), nullable=False)
     
     # Relationships
-    employee_roles = relationship("EmployeeRole", back_populates="role")
+    user_roles = relationship("UserRole", back_populates="role")
 
 class Employee(db.Model):
     __tablename__ = 'employees'
@@ -52,16 +52,16 @@ class Employee(db.Model):
     # Relationships
     shifts = relationship("Shift", back_populates="doctor")
 
-class EmployeeRole(db.Model):
-    __tablename__ = 'employees_roles'
+class UserRole(db.Model):
+    __tablename__ = 'user_roles'
     
     id = db.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, unique=True)
-    employee_id = db.Column(UUID(as_uuid=True), ForeignKey('auth_data.employee_id'), nullable=False)
+    user_id = db.Column(UUID(as_uuid=True), ForeignKey('users.id'), nullable=False)
     role_id = db.Column(UUID(as_uuid=True), ForeignKey('roles.id'), nullable=False)
     
     # Relationships
-    role = relationship("Role", back_populates="employee_roles")
-    auth_data = relationship("AuthData", back_populates="employee_roles")
+    role = relationship("Role", back_populates="user_roles")
+    user = relationship("User", back_populates="user_roles")
 
 class Shift(db.Model):
     __tablename__ = 'shifts'
@@ -95,8 +95,8 @@ class PatientQueue(db.Model):
     # Relationships
     shift = relationship("Shift", back_populates="patient_queues")
 
-class AuthData(db.Model):
-    __tablename__ = 'auth_data'
+class User(db.Model):
+    __tablename__ = 'users'
     
     id = db.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, unique=True)
     employee_id = db.Column(UUID(as_uuid=True), nullable=False, unique=True)
@@ -104,19 +104,4 @@ class AuthData(db.Model):
     password = db.Column(String(500), nullable=False)
     
     # Relationships
-    employee_roles = relationship("EmployeeRole", back_populates="auth_data")
-
-    def getUserRoles(self):
-        """
-        Получает список ролей пользователя по employee_id
-        """
-        try:
-            roles = Role.query\
-                .join(EmployeeRole, Role.id == EmployeeRole.role_id)\
-                .filter(EmployeeRole.employee_id == self.employee_id)\
-                .all()
-            
-            return [role.name for role in roles]
-        except Exception as e:
-            print(f"Error getting user roles: {str(e)}")
-            return []
+    user_roles = relationship("UserRole", back_populates="user")

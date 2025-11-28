@@ -1,8 +1,10 @@
 from flask import request, jsonify
 from flask_restful import Resource
 from flask_jwt_extended import create_access_token, jwt_required
-from models import db, AuthData, EmployeeRole, Role
+from models import db, User, UserRole, Role, Employee
 from werkzeug.security import check_password_hash
+from werkzeug.security import generate_password_hash
+import uuid
 
 
 class UserLogin(Resource):
@@ -18,12 +20,13 @@ class UserLogin(Resource):
         password = data["password"]
 
         # Поиск пользователя в базе данных
-        user = AuthData.query.filter_by(username=username).first()
+        user = User.query.filter_by(username=username).first()
         # Проверка пользователя и пароля
         if user and check_password_hash(user.password, password):
             # Создание JWT токена
+            roles = getEmployeeRoles(user.id)
             accessToken = create_access_token(
-                identity={"userId": user.id, "roles": user.getUserRoles()}
+                identity={"userId": user.id, "roles": roles}
             )
 
             return accessToken
@@ -112,3 +115,64 @@ class UserProfile(Resource):
             return {"error": "User not found"}, 404
 
         return {"user": user.to_dict()}
+
+def getEmployeeRoles(user_id):
+        """
+        Получает список ролей пользователя по employee_id
+        """
+        try:
+            roles = Role.query\
+                .join(UserRole, Role.id == UserRole.role_id)\
+                .filter(UserRole.user_id == user_id)\
+                .all()
+            
+            return [role.name for role in roles]
+        except Exception as e:
+            print(f"Error getting user roles: {str(e)}")
+            return []
+        
+def initUsersAndRoles():
+    try:
+        # Проверяем, существует ли уже пользователь admin
+        existingAdmin = User.query.filter_by(username="Администратор").first()
+        if existingAdmin:
+            print("Пользователь admin уже существует")
+            return
+
+        # Создаем роль для администратора
+        adminRole = Role.query.filter_by(name="Администратор").first()
+        if not adminRole:
+            adminRole = Role(id=uuid.uuid4(), name="Администратор")
+            db.session.add(adminRole)
+            db.session.flush()
+
+        # Создаем сотрудника
+        newEmployee = Employee(
+            id=uuid.uuid4(), first_name="Name", last_name="Surname", patronymic=""
+        )
+        db.session.add(newEmployee)
+        db.session.flush()
+
+        # Создаем данные аутентификации с хэшированным паролем
+        adminUser = User(
+            id=uuid.uuid4(),
+            employee_id=newEmployee.id,
+            username="Администратор",
+            password=generate_password_hash("admin123"),
+        )
+        db.session.add(adminUser)
+        db.session.flush()
+
+        adminRole = UserRole(
+            id=uuid.uuid4(),
+            user_id=adminUser.id,
+            role_id=adminRole.id
+        )
+        db.session.add(adminRole)
+
+        db.session.commit()
+        print("Пользователь admin успешно создан с хэшированным паролем")
+
+    except Exception as e:
+        db.session.rollback()
+        print(f"Ошибка при создании пользователя admin: {str(e)}")
