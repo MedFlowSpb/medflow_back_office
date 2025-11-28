@@ -1,9 +1,8 @@
 from flask import request, jsonify
 from flask_restful import Resource
-from flask_jwt_extended import create_access_token, jwt_required
+from flask_jwt_extended import create_access_token, jwt_required, get_jwt
 from models import db, User, UserRole, Role, Employee
-from werkzeug.security import check_password_hash
-from werkzeug.security import generate_password_hash
+from werkzeug.security import generate_password_hash, check_password_hash
 import uuid
 
 
@@ -26,7 +25,7 @@ class UserLogin(Resource):
             # Создание JWT токена
             roles = getEmployeeRoles(user.id)
             accessToken = create_access_token(
-                identity={"userId": user.id, "roles": roles}
+                identity={"employeeId": user.employee_id, "roles": roles}
             )
 
             return accessToken
@@ -37,6 +36,9 @@ class UserLogin(Resource):
 class RoleList(Resource):
     @jwt_required()
     def get(self):
+        userRoles=get_jwt().get("sub").get("roles")
+        if not "Администратор" in userRoles:
+            return {"error": "Forbidden"}, 403
         try:
             rolesList = Role.query.all()
             if rolesList:
@@ -136,15 +138,17 @@ def initUsersAndRoles():
         # Проверяем, существует ли уже пользователь admin
         existingAdmin = User.query.filter_by(username="Администратор").first()
         if existingAdmin:
-            print("Пользователь admin уже существует")
+            print("Пользователь Администратор уже существует")
             return
 
-        # Создаем роль для администратора
-        adminRole = Role.query.filter_by(name="Администратор").first()
-        if not adminRole:
-            adminRole = Role(id=uuid.uuid4(), name="Администратор")
-            db.session.add(adminRole)
-            db.session.flush()
+        # Создаем роли
+        newRoles=["Врач", "Регистратор","Администратор"]
+        for role in newRoles:
+            newRole = Role.query.filter_by(name=role).first()
+            if not newRole:
+                newRole = Role(id=uuid.uuid4(), name=role)
+                db.session.add(newRole)
+                db.session.flush()
 
         # Создаем сотрудника
         newEmployee = Employee(
@@ -166,12 +170,11 @@ def initUsersAndRoles():
         adminRole = UserRole(
             id=uuid.uuid4(),
             user_id=adminUser.id,
-            role_id=adminRole.id
+            role_id=newRole.id
         )
         db.session.add(adminRole)
 
         db.session.commit()
-        print("Пользователь admin успешно создан с хэшированным паролем")
 
     except Exception as e:
         db.session.rollback()
