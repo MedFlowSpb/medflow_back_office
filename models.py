@@ -1,10 +1,8 @@
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy import String, DateTime, Integer, ForeignKey, Text
+from sqlalchemy import String, DateTime, Integer, ForeignKey
 from sqlalchemy.orm import relationship
-import uuid
-from datetime import datetime
-import enum
+import uuid, enum
 
 db = SQLAlchemy()
 
