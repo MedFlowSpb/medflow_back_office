@@ -14,7 +14,7 @@ class UserLogin(Resource):
 
         # Валидация входных данных
         if not data or not data.get("username") or not data.get("password"):
-            return {"error": "Username and password are required"}, 400
+            return {"error": "Имя пользователя и пароль обязательны!"}, 400
 
         username = data["username"]
         password = data["password"]
@@ -35,7 +35,7 @@ class UserLogin(Resource):
 
             return accessToken
 
-        return {"error": "Invalid username or password"}, 401
+        return {"error": "Неправильное имя пользователя или пароль!"}, 401
 
 
 class RoleList(Resource):
