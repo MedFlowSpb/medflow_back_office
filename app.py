@@ -11,7 +11,8 @@ from auth import (
     createUser,
     initRoles,
 )
-
+from employee import (
+    EmployeeList)
 
 def create_app():
     app = Flask(__name__)
@@ -22,12 +23,14 @@ def create_app():
     jwt = JWTManager(app)
     api = Api(app)
 
-    # Регистрация маршрутов
+    # Маршруты для работы с авторизацией
     api.add_resource(UserLogin, "/api/auth/login")
     api.add_resource(RoleList, "/api/auth/role/list")
     api.add_resource(UserRegister, "/api/auth/register")
     api.add_resource(ChangePassword, "/api/auth/password")
-    # api.add_resource(UserProfile, "/api/users/<int:user_id>")
+
+    # Маршруты для работы с сотрудниками
+    api.add_resource(EmployeeList, "/api/employee/list")
 
     # Создание таблиц и начальных данных
     with app.app_context():

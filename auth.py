@@ -92,17 +92,6 @@ class ChangePassword(Resource):
             return {"error": "Не удалось обновить пароль"}, 500
 
 
-class UserProfile(Resource):
-    def get(self, user_id):
-        """Получение профиля пользователя"""
-        user = UserRepository(user_id)
-
-        if not user:
-            return {"error": "User not found"}, 404
-
-        return {"user": user.to_dict()}
-
-
 def getEmployeeRoles(user_id):
     """
     Получает список ролей пользователя по employee_id
