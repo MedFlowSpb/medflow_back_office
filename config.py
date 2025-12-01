@@ -23,5 +23,5 @@ DEFAULT_USER = {
     "roles": [DefaultRoles.ADMIN.value, DefaultRoles.ASSISTANT.value, DefaultRoles.DOCTOR.value],
     "name": "Имя",
     "lastName": "Фамилия",
-    "patronymic": "Отчество",
+    "patronymic": "Отчество"
 }

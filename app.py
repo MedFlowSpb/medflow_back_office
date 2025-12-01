@@ -3,6 +3,7 @@ from flask_restful import Api
 from flask_jwt_extended import JWTManager
 from config import Config
 from models import db
+from flask_cors import CORS
 from auth import (
     UserLogin,
     RoleList,
@@ -21,6 +22,7 @@ def create_app():
     # Инициализация расширений
     db.init_app(app)
     jwt = JWTManager(app)
+    CORS(app)
     api = Api(app)
 
     # Маршруты для работы с авторизацией
