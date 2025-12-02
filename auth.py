@@ -24,7 +24,8 @@ class UserLogin(Resource):
         # Проверка пользователя и пароля
         if user and check_password_hash(user.password, password):
             # Создание JWT токена
-            roles = getEmployeeRoles(user.id)
+            roles = getUserRoles(user.id)
+            employee = Employee.query.get(user.employee_id)
             accessToken = create_access_token(
                 identity={
                     "userId": user.id,
@@ -32,8 +33,17 @@ class UserLogin(Resource):
                     "roles": roles,
                 }
             )
-
-            return accessToken
+            return jsonify(
+                {
+                    "employee": {
+                        "name": employee.first_name,
+                        "lastName": employee.last_name,
+                        "patronymic":employee.patronymic,
+                        "roles":roles
+                    },
+                    "accessToken": accessToken,
+                }
+            )
 
         return {"error": "Неправильное имя пользователя или пароль!"}, 401
 
@@ -75,7 +85,7 @@ class ChangePassword(Resource):
                 "error": "Поля oldPassword и newPassword обязательны для заполнения"
             }, 400
         userData = get_jwt()["sub"]
-        updatedUser = User.query.get(userData["userId"])
+        updatedUser = User.query.get(userData["employeeId"])
         if not updatedUser:
             return {"error": "Пользователь не найден"}, 404
         if not check_password_hash(updatedUser.password, data["oldPassword"]):
@@ -92,7 +102,7 @@ class ChangePassword(Resource):
             return {"error": "Не удалось обновить пароль"}, 500
 
 
-def getEmployeeRoles(user_id):
+def getUserRoles(user_id):
     """
     Получает список ролей пользователя по employee_id
     """

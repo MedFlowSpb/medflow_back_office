@@ -6,7 +6,7 @@ from config import DefaultRoles
 import uuid
 from datetime import datetime
 from sqlalchemy import and_, or_
-from auth import getEmployeeRoles
+from auth import getUserRoles
 
 class EmployeeList(Resource):
     @jwt_required()
@@ -20,16 +20,11 @@ class EmployeeList(Resource):
             employees_list = []
             
             for employee in employees:
-                doctorShifts=Shift.query.filter_by(doctor_id=employee.id).first() 
-                doctor_id=""
-                if doctorShifts:
-                   doctor_id=doctorShifts.doctor_id      
                 employees_list.append({
                     "id": employee.id,
                     "name": employee.first_name,
                     "lastName": employee.last_name,
-                    "patronymic": employee.patronymic,
-                    "shiftId":  doctor_id
+                    "patronymic": employee.patronymic
                 })
             
             return jsonify(employees_list)
