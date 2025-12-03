@@ -15,6 +15,10 @@ from auth import (
 from employee import (
     EmployeeList)
 
+from office import (
+    OfficeList,
+    AddOffice)
+
 def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
@@ -34,11 +38,15 @@ def create_app():
     # Маршруты для работы с сотрудниками
     api.add_resource(EmployeeList, "/api/employee/list")
 
+    # Маршруты для работы с кабинетами
+    api.add_resource(OfficeList, "/api/office/list")
+    api.add_resource(AddOffice, "/api/office")
+
     # Создание таблиц и начальных данных
     with app.app_context():
         db.create_all()
         initRoles()
-        createUser(None)
+        createUser(None) # создание дефолтного пользователя
 
     # Обработчики ошибок
     @app.errorhandler(404)

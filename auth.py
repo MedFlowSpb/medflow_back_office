@@ -88,7 +88,7 @@ class ChangePassword(Resource):
         updatedUser = User.query.get(userData["employeeId"])
         if not updatedUser:
             return {"error": "Пользователь не найден"}, 404
-        if not check_password_hash(updatedUser.password, data["oldPassword"]):
+        if updatedUser.password and not check_password_hash(updatedUser.password, data["oldPassword"]):
             return {"error": "Старый пароль указан неверно"}, 400
         # Обновление пароля через репозиторий
         updatedUser.password = generate_password_hash(data["newPassword"])
@@ -142,15 +142,15 @@ def initRoles():
 def createUser(newUserData):
     if newUserData:
         if not newUserData.get("username") or not newUserData.get("password"):
-            return {"error": "Username and password are required"}, 400
+            return {"error": "Поля Username и password обязательны для заполнения"}, 400
         if not newUserData.get("roles") or len(newUserData.get("roles")) < 1:
-            return {"error": "Roles list is required"}, 400
+            return {"error": "Необходимо указать хотябы одну роль"}, 400
     else:
         newUserData = DEFAULT_USER
         # Проверяем, существует ли уже пользователь admin
     existingUser = User.query.filter_by(username=newUserData["username"]).first()
     if existingUser:
-        return {"error": "User already exists"}, 400
+        return {"error": f"Пользователь {existingUser.username} уже существует"}, 400
 
     try:
         # Создаем сотрудника
