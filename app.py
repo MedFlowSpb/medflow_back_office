@@ -13,7 +13,8 @@ from auth import (
     initRoles,
 )
 from employee import (
-    EmployeeList)
+    EmployeeList,
+    EmployeeShiftList)
 
 from office import (
     OfficeList,
@@ -37,6 +38,8 @@ def create_app():
 
     # Маршруты для работы с сотрудниками
     api.add_resource(EmployeeList, "/api/employee/list")
+    api.add_resource(EmployeeShiftList, "/api/employee/<uuid:employeeId>/shift/list")
+    #api.add_resource(EmployeeShift, "/api/employee/<uuid:employeeId>/shift/<uuid:shiftId>")
 
     # Маршруты для работы с кабинетами
     api.add_resource(OfficeList, "/api/office/list")

@@ -22,9 +22,10 @@ class EmployeeList(Resource):
             for employee in employees:
                 employees_list.append({
                     "id": employee.id,
-                    "name": employee.first_name,
+                    "firstName": employee.first_name,
                     "lastName": employee.last_name,
-                    "patronymic": employee.patronymic
+                    "patronymic": employee.patronymic,
+                    "roles":[role for role in getUserRoles("employee_id",employee.id)]
                 })
             
             return jsonify(employees_list)
@@ -32,10 +33,11 @@ class EmployeeList(Resource):
         except Exception as e:
             return {"error": f"Ошибка при получении списка сотрудников: {str(e)}"}, 500
 
+""" ToDo
 class EmployeeDetail(Resource):
     @jwt_required()
     def get(self, employee_id):
-        """Получение информации о конкретном сотруднике"""
+        #Получение информации о конкретном сотруднике
         try:
             employee = Employee.query.get(employee_id)
             if not employee:
@@ -67,7 +69,7 @@ class EmployeeDetail(Resource):
 
     @jwt_required()
     def put(self, employee_id):
-        """Обновление информации о сотруднике"""
+        #Обновление информации о сотруднике
         user_roles = get_jwt().get("sub").get("roles")
         if DefaultRoles.ADMIN.value not in user_roles:
             return {"error": "Доступ запрещён"}, 403
@@ -124,26 +126,32 @@ class EmployeeDetail(Resource):
         except Exception as e:
             db.session.rollback()
             return {"error": f"Ошибка при обновлении информации о сотруднике: {str(e)}"}, 500
+            """
 
-class EmployeeShifts(Resource):
+class EmployeeShiftList(Resource):
     @jwt_required()
-    def get(self, employee_id):
+    def get(self, employeeId):
         """Получение смен сотрудника"""
+        userRoles = get_jwt().get("sub").get("roles")
+        if not DefaultRoles.ADMIN.value in userRoles or not DefaultRoles.DOCTOR.value in userRoles:
+            return {"error": "Доступ запрещён"}, 403
         try:
             # Проверяем существование сотрудника
-            employee = Employee.query.get(employee_id)
+            employee = Employee.query.get(employeeId)
             if not employee:
                 return {"error": "Сотрудник не найден"}, 404
             
+            """
             # Получаем параметры запроса для фильтрации
             start_date = request.args.get('start_date')
             end_date = request.args.get('end_date')
             status = request.args.get('status')
+            """
             
             # Строим запрос
-            query = Shift.query.filter_by(doctor_id=employee_id)
+            shifts = Shift.query.filter(Shift.doctor_id==employeeId).order_by(Shift.planed_start_timestamp).all()
             
-            if start_date:
+            """if start_date:
                 try:
                     start_datetime = datetime.fromisoformat(start_date)
                     query = query.filter(Shift.planed_start_timestamp >= start_datetime)
@@ -158,13 +166,11 @@ class EmployeeShifts(Resource):
                     return {"error": "Неверный формат end_date"}, 400
             
             if status:
-                query = query.filter(Shift.status == status)
-            
-            shifts = query.order_by(Shift.planed_start_timestamp).all()
+                query = query.filter(Shift.status == status)"""
+
             
             shifts_list = []
             for shift in shifts:
-                medical_office = MedicalOffice.query.get(shift.medical_office_id)
                 shifts_list.append({
                     "id": shift.id,
                     "planed_start_timestamp": shift.planed_start_timestamp.isoformat() if shift.planed_start_timestamp else None,
@@ -173,9 +179,9 @@ class EmployeeShifts(Resource):
                     "actual_end_timestamp": shift.actual_end_timestamp.isoformat() if shift.actual_end_timestamp else None,
                     "status": shift.status,
                     "medical_office": {
-                        "id": medical_office.id,
-                        "number": medical_office.number
-                    } if medical_office else None
+                        "id": shift.medical_office.id,
+                        "number": shift.medical_office.number
+                    } 
                 })
             
             return jsonify(shifts_list)

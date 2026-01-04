@@ -24,7 +24,7 @@ class UserLogin(Resource):
         # Проверка пользователя и пароля
         if user and check_password_hash(user.password, password):
             # Создание JWT токена
-            roles = getUserRoles(user.id)
+            roles = getUserRoles("id",user.id)
             employee = Employee.query.get(user.employee_id)
             accessToken = create_access_token(
                 identity={
@@ -36,10 +36,11 @@ class UserLogin(Resource):
             return jsonify(
                 {
                     "employee": {
+                        "id": employee.id,
                         "name": employee.first_name,
                         "lastName": employee.last_name,
-                        "patronymic":employee.patronymic,
-                        "roles":roles
+                        "patronymic": employee.patronymic,
+                        "roles": roles,
                     },
                     "accessToken": accessToken,
                 }
@@ -88,7 +89,9 @@ class ChangePassword(Resource):
         updatedUser = User.query.get(userData["employeeId"])
         if not updatedUser:
             return {"error": "Пользователь не найден"}, 404
-        if updatedUser.password and not check_password_hash(updatedUser.password, data["oldPassword"]):
+        if updatedUser.password and not check_password_hash(
+            updatedUser.password, data["oldPassword"]
+        ):
             return {"error": "Старый пароль указан неверно"}, 400
         # Обновление пароля через репозиторий
         updatedUser.password = generate_password_hash(data["newPassword"])
@@ -102,14 +105,15 @@ class ChangePassword(Resource):
             return {"error": "Не удалось обновить пароль"}, 500
 
 
-def getUserRoles(user_id):
+def getUserRoles(findByColumn, id):
     """
     Получает список ролей пользователя по employee_id
     """
     try:
         roles = (
             Role.query.join(UserRole, Role.id == UserRole.role_id)
-            .filter(UserRole.user_id == user_id)
+            .join(User, UserRole.user_id == User.id)
+            .filter(getattr(User,findByColumn) == id)
             .all()
         )
 
