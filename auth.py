@@ -24,7 +24,7 @@ class UserLogin(Resource):
         # Проверка пользователя и пароля
         if user and check_password_hash(user.password, password):
             # Создание JWT токена
-            roles = getUserRoles("id",user.id)
+            roles = getUserRoles("id", user.id)
             employee = Employee.query.get(user.employee_id)
             accessToken = create_access_token(
                 identity={
@@ -113,7 +113,7 @@ def getUserRoles(findByColumn, id):
         roles = (
             Role.query.join(UserRole, Role.id == UserRole.role_id)
             .join(User, UserRole.user_id == User.id)
-            .filter(getattr(User,findByColumn) == id)
+            .filter(getattr(User, findByColumn) == id)
             .all()
         )
 

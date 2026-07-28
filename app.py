@@ -12,13 +12,10 @@ from auth import (
     createUser,
     initRoles,
 )
-from employee import (
-    EmployeeList,
-    EmployeeShiftList)
+from employee import EmployeeList, EmployeeShiftList
 
-from office import (
-    OfficeList,
-    AddOffice)
+from office import OfficeList, AddOffice
+
 
 def create_app():
     app = Flask(__name__)
@@ -39,7 +36,7 @@ def create_app():
     # Маршруты для работы с сотрудниками
     api.add_resource(EmployeeList, "/api/employee/list")
     api.add_resource(EmployeeShiftList, "/api/employee/<uuid:employeeId>/shift/list")
-    #api.add_resource(EmployeeShift, "/api/employee/<uuid:employeeId>/shift/<uuid:shiftId>")
+    # api.add_resource(EmployeeShift, "/api/employee/<uuid:employeeId>/shift/<uuid:shiftId>")
 
     # Маршруты для работы с кабинетами
     api.add_resource(OfficeList, "/api/office/list")
@@ -49,7 +46,7 @@ def create_app():
     with app.app_context():
         db.create_all()
         initRoles()
-        createUser(None) # создание дефолтного пользователя
+        createUser(None)  # создание дефолтного пользователя
 
     # Обработчики ошибок
     @app.errorhandler(404)
