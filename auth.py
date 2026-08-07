@@ -179,6 +179,49 @@ class EmployeeDelete(Resource):
             return {"error": f"Не удалось удалить сотрудника: {str(e)}"}, 500
 
 
+class UpdateEmployeeRoles(Resource):
+    @jwt_required()
+    def put(self, employee_id):
+        """Обновление ролей сотрудника"""
+        userRoles = get_jwt().get("sub").get("roles")
+        if not DefaultRoles.ADMIN.value in userRoles:
+            return {"error": "Доступ запрещён"}, 403
+
+        data = request.get_json()
+        new_roles = data.get("roles")
+
+        if not new_roles or len(new_roles) < 1:
+            return {"error": "Необходимо указать хотя бы одну роль"}, 400
+
+        try:
+            # 1. Находим пользователя, привязанного к сотруднику
+            user = User.query.filter_by(employee_id=employee_id).first()
+            if not user:
+                return {"error": "Пользователь не найден"}, 404
+
+            # 2. Удаляем все текущие роли пользователя
+            UserRole.query.filter_by(user_id=user.id).delete()
+            db.session.flush()
+
+            # 3. Добавляем новые роли
+            for role_name in new_roles:
+                role = Role.query.filter_by(name=role_name).first()
+                if not role:
+                    return {"error": f"Роль {role_name} не существует в системе"}, 400
+
+                new_user_role = UserRole(
+                    id=uuid.uuid4(), user_id=user.id, role_id=role.id
+                )
+                db.session.add(new_user_role)
+
+            db.session.commit()
+            return {"message": "Роли сотрудника успешно обновлены"}, 200
+
+        except Exception as e:
+            db.session.rollback()
+            return {"error": f"Ошибка при обновлении ролей: {str(e)}"}, 500
+
+
 def createUser(newUserData):
     if newUserData:
         if not newUserData.get("username") or not newUserData.get("password"):

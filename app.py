@@ -12,6 +12,7 @@ from auth import (
     createUser,
     initRoles,
     EmployeeDelete,
+    UpdateEmployeeRoles,
 )
 from employee import EmployeeList, EmployeeShiftList
 
@@ -42,6 +43,8 @@ def create_app():
     api.add_resource(EmployeeList, "/api/employee/list")
     api.add_resource(EmployeeShiftList, "/api/employee/<uuid:employeeId>/shift/list")
     api.add_resource(EmployeeDelete, "/api/employee/<string:employee_id>")
+    api.add_resource(UpdateEmployeeRoles, "/api/employee/<string:employee_id>/roles")
+
     # api.add_resource(EmployeeShift, "/api/employee/<uuid:employeeId>/shift/<uuid:shiftId>")
 
     # Маршруты для работы с кабинетами
