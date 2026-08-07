@@ -11,6 +11,7 @@ from auth import (
     ChangePassword,
     createUser,
     initRoles,
+    EmployeeDelete,
 )
 from employee import EmployeeList, EmployeeShiftList
 
@@ -24,7 +25,7 @@ def create_app():
     # Инициализация расширений
     db.init_app(app)
     jwt = JWTManager(app)
-    CORS(app)
+    CORS(app, resources={r"/api/*": {"origins": "*"}}, methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"])
     api = Api(app)
 
     # Маршруты для работы с авторизацией
@@ -36,6 +37,7 @@ def create_app():
     # Маршруты для работы с сотрудниками
     api.add_resource(EmployeeList, "/api/employee/list")
     api.add_resource(EmployeeShiftList, "/api/employee/<uuid:employeeId>/shift/list")
+    api.add_resource(EmployeeDelete, "/api/employee/<string:employee_id>")
     # api.add_resource(EmployeeShift, "/api/employee/<uuid:employeeId>/shift/<uuid:shiftId>")
 
     # Маршруты для работы с кабинетами

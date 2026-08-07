@@ -143,6 +143,42 @@ def initRoles():
         print(f"Ошибка при создании ролей: {str(e)}")
 
 
+class EmployeeDelete(Resource):
+    @jwt_required()
+    def delete(self, employee_id):
+        """Удаление сотрудника, его учетной записи и ролей"""
+        # Проверяем права администратора
+        userRoles = get_jwt().get("sub").get("roles")
+        if not DefaultRoles.ADMIN.value in userRoles:
+            return {"error": "Доступ запрещён"}, 403
+
+        try:
+            # 1. Находим сотрудника
+            employee = Employee.query.get(employee_id)
+            if not employee:
+                return {"error": "Сотрудник не найден"}, 404
+
+            # 2. Находим пользователя (аккаунт), связанного с этим сотрудником
+            user = User.query.filter_by(employee_id=employee_id).first()
+
+            if user:
+                # 3. Удаляем связи с ролями в таблице UserRole
+                UserRole.query.filter_by(user_id=user.id).delete()
+                # 4. Удаляем самого пользователя
+                db.session.delete(user)
+
+            # 5. Удаляем сотрудника
+            db.session.delete(employee)
+
+            # Применяем изменения в БД
+            db.session.commit()
+            return {"message": "Сотрудник успешно удален"}, 200
+
+        except Exception as e:
+            db.session.rollback()
+            return {"error": f"Не удалось удалить сотрудника: {str(e)}"}, 500
+
+
 def createUser(newUserData):
     if newUserData:
         if not newUserData.get("username") or not newUserData.get("password"):
