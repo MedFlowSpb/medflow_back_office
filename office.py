@@ -44,3 +44,26 @@ class AddOffice(Resource):
             return f"Кабинет {office.number} успешно создан"
         except Exception as e:
             return {"error": str(e)}, 500
+
+
+class DeleteOffice(Resource):
+    @jwt_required()
+    def delete(self, office_id):
+        """Удаление кабинета по ID"""
+        userRoles = get_jwt().get("sub").get("roles")
+        if not DefaultRoles.ADMIN.value in userRoles:
+            return {"error": "Доступ запрещён"}, 403
+
+        try:
+            # Ищем кабинет в базе данных
+            office = MedicalOffice.query.get(office_id)
+            if not office:
+                return {"error": "Кабинет не найден"}, 404
+
+            db.session.delete(office)
+            db.session.commit()
+            return {"message": f"Кабинет {office.number} успешно удален"}, 200
+
+        except Exception as e:
+            db.session.rollback()
+            return {"error": str(e)}, 500

@@ -15,7 +15,7 @@ from auth import (
 )
 from employee import EmployeeList, EmployeeShiftList
 
-from office import OfficeList, AddOffice
+from office import OfficeList, AddOffice, DeleteOffice
 
 
 def create_app():
@@ -25,7 +25,11 @@ def create_app():
     # Инициализация расширений
     db.init_app(app)
     jwt = JWTManager(app)
-    CORS(app, resources={r"/api/*": {"origins": "*"}}, methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"])
+    CORS(
+        app,
+        resources={r"/api/*": {"origins": "*"}},
+        methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    )
     api = Api(app)
 
     # Маршруты для работы с авторизацией
@@ -43,6 +47,7 @@ def create_app():
     # Маршруты для работы с кабинетами
     api.add_resource(OfficeList, "/api/office/list")
     api.add_resource(AddOffice, "/api/office")
+    api.add_resource(DeleteOffice, "/api/office/<string:office_id>")
 
     # Создание таблиц и начальных данных
     with app.app_context():
