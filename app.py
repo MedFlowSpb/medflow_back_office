@@ -26,11 +26,7 @@ def create_app():
     # Инициализация расширений
     db.init_app(app)
     jwt = JWTManager(app)
-    CORS(
-        app,
-        resources={r"/api/*": {"origins": "*"}},
-        methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    )
+    CORS(app)
     api = Api(app)
 
     # Маршруты для работы с авторизацией
